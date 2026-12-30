@@ -6,12 +6,22 @@ display_information:
   description: Read-only personal Slack collector for daily Morning Brief generation in Google Apps Script.
   long_description: >-
     Morning Brief Reader is a read-only Slack user-token app used by an individual
-    user's Google Apps Script to summarize recent channel updates into a daily
-    Morning Brief document. It operates strictly within the authorized user's own
-    Slack visibility using read-only user scopes only, with no write permissions,
-    no DM/MPIM access, and no workspace-wide search access. Private channel scopes
-    (groups:read, groups:history) are configured as optional so administrators can
-    restrict approval to public channels only if required.
+    user's personal Google Apps Script to summarize recent channel updates into a
+    daily Morning Brief.
+
+    Why groups:read and groups:history are requested: Most customer-specific
+    channels are operated as private channels, so these read-only scopes are
+    required to collect updates from the user's assigned customer channels.
+
+    Strict user-level access boundary: Because this app relies solely on
+    user-token permissions (no bot or admin scopes), it can strictly read only
+    the channels that the authorizing user already has access to and is a member
+    of in Slack. It cannot access any private channel the user does not belong to,
+    and it requests no write permissions, no DM/MPIM scopes, and no workspace-wide
+    search scopes.
+
+    groups:read and groups:history are configured as optional scopes so workspace
+    administrators can approve public-channel scopes only if needed.
   background_color: "#0B64DD"
 oauth_config:
   scopes:
@@ -19,6 +29,8 @@ oauth_config:
       - channels:read
       - channels:history
       - users:read
+      # Required for assigned customer channels (most are private channels).
+      # User-token scopes restrict reads strictly to channels the user already has access to.
       - groups:read
       - groups:history
     user_optional:
