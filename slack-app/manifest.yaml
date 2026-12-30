@@ -5,9 +5,16 @@ display_information:
   name: Morning Brief Reader
   description: Read-only personal Slack collector for daily Morning Brief generation in Google Apps Script.
   long_description: >-
-    Morning Brief Reader is a read-only Slack user-token app used by an individual
-    user's personal Google Apps Script to summarize recent channel updates into a
-    daily Morning Brief.
+    Morning Brief is a personal productivity workflow built on Google Apps Script
+    and Gemini that summarizes an individual employee's daily Calendar, Gmail,
+    Slack, and RSS updates into a concise Morning Brief document and email.
+    Sample output (English, fictional data, Elastic internal Google Doc):
+    https://docs.google.com/document/d/1wtgbDHjOfPVz9LChL1nxBaGUpnRd7SfmhG-u2neIoL4/edit
+
+    What Morning Brief Reader does and why it is needed: This Slack app provides
+    an official, read-only Slack Web API integration for an individual user's
+    personal Morning Brief script to fetch recent posts and active thread replies
+    from configured work channels without relying on browser-session workarounds.
 
     Why groups:read and groups:history are requested: Most customer-specific
     channels are operated as private channels, so these read-only scopes are
@@ -18,10 +25,9 @@ display_information:
     the channels that the authorizing user already has access to and is a member
     of in Slack. It cannot access any private channel the user does not belong to,
     and it requests no write permissions, no DM/MPIM scopes, and no workspace-wide
-    search scopes.
-
-    groups:read and groups:history are configured as optional scopes so workspace
-    administrators can approve public-channel scopes only if needed.
+    search scopes. groups:read and groups:history are configured as optional
+    scopes so workspace administrators can approve public-channel scopes only if
+    needed.
   background_color: "#0B64DD"
 oauth_config:
   scopes:
