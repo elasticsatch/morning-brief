@@ -6,6 +6,11 @@
         "userSymbol": "Docs",
         "version": "v1",
         "serviceId": "docs"
+      },
+      {
+        "userSymbol": "Gmail",
+        "version": "v1",
+        "serviceId": "gmail"
       }
     ]
   },
