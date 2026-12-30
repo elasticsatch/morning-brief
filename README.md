@@ -48,23 +48,41 @@ Each user can choose their preferred output language and timezone in `USER_CONFI
 
 ---
 
-## Category-First Architecture & Configuration (`Config.example.gs`)
+## Category-First Architecture, OOP Modules & Configuration (`Config.example.gs`)
 
-Instead of organizing collection around raw source codes, Morning Brief is **category-first**: each brief category aggregates all relevant sources (Calendar, Gmail, Slack, Drive recordings, RSS/Web feeds, and grounded search) before summarization.
+Instead of organizing collection around raw source codes, Morning Brief is **category-first** and built on an object-oriented `DataSource` class hierarchy (GAS V8 runtime):
 
 ```text
-Category          Aggregated Sources
-─────────────────────────────────────────────────────────────────────────────
-scheduleToday  ◀── Google Calendar (today only)
-actionItems    ◀── Slack mentions & participated threads + Unreplied/starred Gmail
-customers      ◀── Customer Slack channels (incl. private) + Customer Gmail + Customer RSS
-team           ◀── Team Slack channels + Team Gmail
-product        ◀── Product Slack channels + All-Hands transcripts + Forum Gmail + Product RSS
-webUpdates     ◀── Configured RSS / RDF feeds (excerpt-based summaries)
-domains        ◀── Intel Slack channels + Industry RSS / RDF + Daily Google Search Grounding
+DataSource (abstract base: Template Method collect(ctx) -> fetch(ctx))
+ ├── CalendarDataSource        (Google Calendar)
+ ├── GmailCategoryDataSource   (shared GmailInboxClient)
+ ├── SlackCategoryDataSource   (shared SlackWorkspaceClient)
+ ├── DriveTranscriptDataSource (All-Hands .transcript.vtt)
+ ├── RssFeedDataSource         (RSS 2.0 / RDF, 1 instance per feed)
+ └── WebSearchDataSource       (Gemini Google Search Grounding)
+
+BriefCategory (Collection<DataSource>) — aggregated by MorningBriefPipeline
+ ├── scheduleToday ◀── [CalendarDataSource]
+ ├── actionItems   ◀── [SlackCategoryDataSource(mentions), GmailCategoryDataSource(actionItems)]
+ ├── customers     ◀── [SlackCategoryDataSource, GmailCategoryDataSource, ...RssFeedDataSource[]]
+ ├── team          ◀── [SlackCategoryDataSource, GmailCategoryDataSource]
+ ├── product       ◀── [SlackCategoryDataSource, DriveTranscriptDataSource, GmailCategoryDataSource, ...RssFeedDataSource[]]
+ ├── webUpdates    ◀── [...RssFeedDataSource[]]
+ └── domains       ◀── DomainTrendsCategory([SlackCategoryDataSource, ...RssFeedDataSource[], WebSearchDataSource])
 ```
 
-Copy [gas/Config.example.gs](./gas/Config.example.gs) to `gas/Config.local.gs` (gitignored) so you can customize every brief category without modifying `Code.gs`:
+### GAS Modules (`gas/`)
+
+| File | Responsibility |
+|---|---|
+| [gas/Main.gs](./gas/Main.gs) | Config merge (`getConfig_`), `runMorningBrief`, `doPost`/`doGet`, triggers, test entrypoints, Drive state helpers |
+| [gas/DataSources.gs](./gas/DataSources.gs) | Abstract `DataSource`, all concrete source classes, shared Slack/Gmail clients, `BriefCategory`, `DomainTrendsCategory`, `MorningBriefPipeline` |
+| [gas/Summarizer.gs](./gas/Summarizer.gs) | `I18N_LABELS_` presets, multi-language Gemini prompt builder, structured JSON generation |
+| [gas/DocRenderer.gs](./gas/DocRenderer.gs) | Google Docs REST API renderer, Elastic Internal masthead assets, `createEnglishSampleBriefDoc` |
+| [gas/EmailRenderer.gs](./gas/EmailRenderer.gs) | Responsive HTML email builder, Gmail API MIME delivery, `testSendMorningBriefEmail` |
+| [gas/Config.example.gs](./gas/Config.example.gs) | Externalized `USER_CONFIG` template (copy to gitignored `gas/Config.local.gs` → GAS `Config.gs`) |
+
+Copy [gas/Config.example.gs](./gas/Config.example.gs) to `gas/Config.local.gs` (gitignored) so you can customize every brief category without modifying the core modules:
 
 | Config Section | Brief Section | What You Configure |
 |---|---|---|
@@ -102,8 +120,14 @@ Copy [gas/Config.example.gs](./gas/Config.example.gs) to `gas/Config.local.gs` (
      - *(Optional overrides)*: `BRIEF_FOLDER_ID`, `FRAMEWORK_DOC_ID`, `BRIEF_LANGUAGE`, `BRIEF_TIMEZONE`, `GEMINI_MODEL`, `SLACK_ALLOW_PRIVATE_CHANNELS`, `ENABLE_GMAIL_AUTO_ARCHIVE`
 3. Open the **Editor (`<>`)**:
    - Replace `appsscript.json` with [gas/appsscript.json](./gas/appsscript.json) (enables Docs and Gmail Advanced Services).
-   - Replace `Code.gs` with [gas/Code.gs](./gas/Code.gs).
-   - Add a new script file (`+` → **Script**) named `Config.gs` and paste your local `gas/Config.local.gs`. Save (`Cmd+S` / `Ctrl+S`).
+   - Rename the default `Code.gs` to `Main.gs` and paste [gas/Main.gs](./gas/Main.gs).
+   - Add script files (`+` → **Script**) for:
+     - `DataSources.gs` ← [gas/DataSources.gs](./gas/DataSources.gs)
+     - `Summarizer.gs` ← [gas/Summarizer.gs](./gas/Summarizer.gs)
+     - `DocRenderer.gs` ← [gas/DocRenderer.gs](./gas/DocRenderer.gs)
+     - `EmailRenderer.gs` ← [gas/EmailRenderer.gs](./gas/EmailRenderer.gs)
+     - `Config.gs` ← your local `gas/Config.local.gs`
+   - Save (`Cmd+S` / `Ctrl+S`). File order does not matter because all class inheritance is self-contained inside `DataSources.gs`.
 4. Run **`testSlackUserToken`** from the toolbar and confirm `ok: true`, `grantedScopes`, and `totalMessages` in the execution log.
 5. Run **`testRunMorningBrief`** to verify Google Doc creation and HTML email delivery.
 6. Run **`installDailyWeekdayTrigger`** to schedule the weekday 07:00 automated run.

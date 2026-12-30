@@ -22,23 +22,41 @@ Claude のクレジット・コネクタを使わず、**Google Apps Script (GAS
 
 ---
 
-## カテゴリー中心アーキテクチャと外部設定ファイル（`Config.local.gs`）
+## カテゴリー中心アーキテクチャ・OOP モジュール構成（`Config.local.gs`）
 
-ソース種別ありき（旧 `S1`/`G1` 等の記号ベース）ではなく、**ブリーフのカテゴリーを中心として複数ソース（Calendar / Gmail / Slack / 録画トランスクリプト / RSS・Web）を集約してから要約する構成**になっています。
+ソース種別ありき（旧 `S1`/`G1` 等の記号ベース）ではなく、GAS V8 ランタイムの ES6 クラスを用いた **抽象 `DataSource` → 具象データソース群 → カテゴリーコレクション（`BriefCategory` / `DomainTrendsCategory`）** の構成になっています。
 
 ```text
-カテゴリー        集約するソース
-──────────────────────────────────────────────────────────────────────────
-scheduleToday  ◀── Google Calendar（当日予定のみ）
-actionItems    ◀── Slack メンション・参加スレッド返信 + Gmail 未返信／スター付き
-customers      ◀── 顧客 Slack（Private 含む）+ 顧客ドメイン Gmail + 顧客 RSS
-team           ◀── チーム Slack + チーム・一般業務 Gmail
-product        ◀── プロダクト Slack + 録画トランスクリプト + Forums Gmail + 製品 RSS
-webUpdates     ◀── 設定した RSS / RDF フィード一覧（本文抜粋ベース要約）
-domains        ◀── 業界動向 Slack + 外部セキュリティ RSS / RDF + 日次 Web 検索補完
+DataSource（抽象基底クラス: Template Method collect(ctx) -> fetch(ctx)）
+ ├── CalendarDataSource        （Google Calendar）
+ ├── GmailCategoryDataSource   （共有 GmailInboxClient 経由）
+ ├── SlackCategoryDataSource   （共有 SlackWorkspaceClient 経由）
+ ├── DriveTranscriptDataSource （録画 .transcript.vtt）
+ ├── RssFeedDataSource         （RSS 2.0 / RDF、1 フィード = 1 インスタンス）
+ └── WebSearchDataSource       （Gemini Google Search Grounding）
+
+BriefCategory（DataSource のコレクション）— MorningBriefPipeline で一括集約
+ ├── scheduleToday ◀── [CalendarDataSource]
+ ├── actionItems   ◀── [SlackCategoryDataSource(mentions), GmailCategoryDataSource(actionItems)]
+ ├── customers     ◀── [SlackCategoryDataSource, GmailCategoryDataSource, ...RssFeedDataSource[]]
+ ├── team          ◀── [SlackCategoryDataSource, GmailCategoryDataSource]
+ ├── product       ◀── [SlackCategoryDataSource, DriveTranscriptDataSource, GmailCategoryDataSource, ...RssFeedDataSource[]]
+ ├── webUpdates    ◀── [...RssFeedDataSource[]]
+ └── domains       ◀── DomainTrendsCategory([SlackCategoryDataSource, ...RssFeedDataSource[], WebSearchDataSource])
 ```
 
-顧客名・社内チャネル・Google Doc / Drive ID などの固有設定はすべて [gas/Config.example.gs](./gas/Config.example.gs) の `USER_CONFIG` スキーマへ外出ししています。`gas/Config.local.gs`（`.gitignore` 対象）にコピーして編集することで、`Code.gs` を編集せず安全にカスタマイズできます。
+### GAS モジュール一覧（`gas/`）
+
+| ファイル | 責務 |
+|---|---|
+| [gas/Main.gs](./gas/Main.gs) | 設定マージ（`getConfig_`）、`runMorningBrief`、`doPost`/`doGet`、トリガー、テスト関数、Drive ユーティリティ |
+| [gas/DataSources.gs](./gas/DataSources.gs) | 抽象 `DataSource`、具象クラス群、共有 Slack/Gmail クライアント、`BriefCategory`、`DomainTrendsCategory`、`MorningBriefPipeline` |
+| [gas/Summarizer.gs](./gas/Summarizer.gs) | 多言語ラベル辞書（`I18N_LABELS_`）、Gemini プロンプト生成・構造化要約 |
+| [gas/DocRenderer.gs](./gas/DocRenderer.gs) | Google Docs REST API レンダラー、マストヘッド画像挿入、`createEnglishSampleBriefDoc` |
+| [gas/EmailRenderer.gs](./gas/EmailRenderer.gs) | レスポンシブ HTML メール生成、Gmail API MIME 送信、`testSendMorningBriefEmail` |
+| [gas/Config.example.gs](./gas/Config.example.gs) | 外部設定テンプレート（`.gitignore` 対象の `gas/Config.local.gs` にコピーして GAS の `Config.gs` へ配置） |
+
+顧客名・社内チャネル・Google Doc / Drive ID などの固有設定はすべて [gas/Config.example.gs](./gas/Config.example.gs) の `USER_CONFIG` スキーマへ外出ししています。`gas/Config.local.gs`（`.gitignore` 対象）にコピーして編集することで、本体モジュールを編集せず安全にカスタマイズできます。
 
 | セクションキー | 対象ブリーフセクション | 主な設定項目 |
 |---|---|---|
@@ -81,8 +99,13 @@ domains        ◀── 業界動向 Slack + 外部セキュリティ RSS / RDF
      - （任意）`BRIEF_FOLDER_ID` / `FRAMEWORK_DOC_ID` / `BRIEF_LANGUAGE` / `BRIEF_TIMEZONE` / `GEMINI_MODEL` / `SLACK_ALLOW_PRIVATE_CHANNELS` / `ENABLE_GMAIL_AUTO_ARCHIVE`
 3. 左側の **「エディタ（`<>` アイコン）」** に戻り：
    - `appsscript.json` を [gas/appsscript.json](./gas/appsscript.json) の内容で置き換えます（Docs API と Gmail API の Advanced Services を有効化）。
-   - `コード.gs`（`Code.gs`）を [gas/Code.gs](./gas/Code.gs) の内容で置き換えます。
-   - ファイル追加（`+` →「スクリプト」）で `Config.gs` を作成し、手順 2 で作成した `gas/Config.local.gs` の内容を貼り付けて保存（`Cmd+S`）します。
+   - 既定の `コード.gs`（`Code.gs`）を `Main.gs` へリネームして [gas/Main.gs](./gas/Main.gs) の内容を貼り付けます。
+   - ファイル追加（`+` →「スクリプト」）で以下 5 ファイルを作成して貼り付け、保存（`Cmd+S`）します（クラス継承は `DataSources.gs` 内に完結しているためファイル順は任意です）：
+     - `DataSources.gs` ← [gas/DataSources.gs](./gas/DataSources.gs)
+     - `Summarizer.gs` ← [gas/Summarizer.gs](./gas/Summarizer.gs)
+     - `DocRenderer.gs` ← [gas/DocRenderer.gs](./gas/DocRenderer.gs)
+     - `EmailRenderer.gs` ← [gas/EmailRenderer.gs](./gas/EmailRenderer.gs)
+     - `Config.gs` ← 手順 2 で作成した `gas/Config.local.gs`
 4. 上部バーで **`testSlackUserToken`** を実行し、`ok: true`・`grantedScopes`・`totalMessages` がログに出ることを確認します。
 5. 続けて **`testRunMorningBrief`** を実行し、Google Drive への `Morning Brief YYYY-MM-DD` 出力と自分宛て HTML メール配信を確認します。
 6. 続けて **`installDailyWeekdayTrigger`** を実行します（平日朝 07:00 の定時トリガーを登録）。
