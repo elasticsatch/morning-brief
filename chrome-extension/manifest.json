@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Elastic Morning Brief - Slack Reader (Deprecated)",
+  "version": "1.0.0",
+  "description": "[DEPRECATED] Fallback read-only Slack Web collector. Prefer SLACK_USER_TOKEN in GAS when Slack App approval is available.",
+  "permissions": [
+    "alarms",
+    "storage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://app.slack.com/*",
+    "https://slack.com/*",
+    "https://*.slack.com/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Morning Brief Slack Reader",
+    "default_popup": "popup.html"
+  }
+}

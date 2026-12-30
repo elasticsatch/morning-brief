@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Personal / customer-specific Morning Brief configs (never commit!)
+gas/Config.local.gs
+gas/Config.gs
+*.local.gs
+*.local.json
+morning-brief-config.json
+
+# Secrets / environment files
+.env
+.env.*
