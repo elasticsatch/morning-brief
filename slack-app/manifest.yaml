@@ -22,10 +22,6 @@ display_information:
 
     groups:read and groups:history are configured as optional scopes so workspace
     administrators can approve public-channel scopes only if needed.
-
-    Sample output (English, fictional data):
-    https://github.com/elasticsatch/morning-brief/blob/main/docs/sample-morning-brief-en.png
-    Source & security overview: https://github.com/elasticsatch/morning-brief
   background_color: "#0B64DD"
 oauth_config:
   scopes:

@@ -4271,3 +4271,170 @@ function sendMimeEmailViaGmailApi_(recipient, subjectStr, htmlBody) {
   }
   return JSON.parse(text);
 }
+
+/**
+ * Generates an English sample Google Doc ("Morning Brief Sample (English)") using
+ * strictly fictional data — useful for sharing with internal reviewers during Slack App approval.
+ */
+function createEnglishSampleBriefDoc() {
+  var cfg = getConfig_();
+  if (!cfg.briefFolderId) {
+    throw new Error(
+      "Output Google Drive folder ID is not configured. Set general.briefFolderId or BRIEF_FOLDER_ID."
+    );
+  }
+  var docTitle = "Morning Brief Sample (English)";
+  var existingDocFile = findFileInFolderByName_(
+    cfg.briefFolderId,
+    docTitle,
+    MimeType.GOOGLE_DOCS
+  );
+  var sampleCfg = deepMergeConfig_(cfg, {
+    language: "en",
+    labels: {},
+    timeZone: "America/Los_Angeles",
+    authorLine: "Alex Rivera  •  Security Consulting (Fictional Sample Data)"
+  });
+  var sampleWin = {
+    todayStr: "2026-12-30",
+    dayName: "Wed",
+    timeZone: "America/Los_Angeles",
+    tzAbbr: "PST",
+    prevBizStartLocalStr: "2026-12-29 00:00",
+    prevBizStartJstStr: "2026-12-29 00:00"
+  };
+  var sampleBrief = {
+    scheduleToday: [
+      { time: "09:30-10:00", text: "Weekly Security Consulting Stand-up", url: "" },
+      { time: "13:00-14:00", text: "Acme Financial — SIEM Sizing & Ingestion Architecture Review", url: "" },
+      { time: "16:00-16:30", text: "Northwind Energy — Detection Rule Tuning Workshop Prep", url: "" }
+    ],
+    actionItems: [
+      {
+        lead: "Confirm ingestion tier estimate for Acme Financial",
+        reason:
+          "Account team requested updated hot/warm retention sizing ahead of Thursday steering committee (#cust-acme-financial).",
+        url: "https://example.slack.com/archives/C01SAMPLE01/p1767050000000100"
+      },
+      {
+        lead: "Review draft migration checklist for Northwind Energy",
+        reason:
+          "Customer architect shared two open questions on agent fleet proxy configuration via email.",
+        url: "https://mail.google.com/mail/u/0/#all/sample-thread-001"
+      }
+    ],
+    customers: [
+      {
+        customer: "Acme Financial",
+        text:
+          "Private channel #cust-acme-financial: Confirmed 4 TB/day peak log volume for cloud audit logs; requested updated sizing sheet and phased rollout milestones.",
+        url: "https://example.slack.com/archives/C01SAMPLE01/p1767050000000100"
+      },
+      {
+        customer: "Northwind Energy",
+        text:
+          "Private channel #cust-northwind-energy: Pilot cluster upgrade completed cleanly; next milestone is migrating 35 legacy correlation rules to ES|QL detection rules.",
+        url: "https://example.slack.com/archives/C01SAMPLE02/p1767051200000200"
+      }
+    ],
+    team: [
+      {
+        lead: "Q1 Consulting Enablement Schedule",
+        text:
+          "Updated workshop deck templates and demo sandbox reservation guidelines were posted in #team-general.",
+        url: "https://example.slack.com/archives/C01SAMPLE03/p1767048000000300"
+      }
+    ],
+    productChanges: [
+      {
+        tag: "[GA]",
+        version: "9.x",
+        text:
+          "ES|QL lookup join improvements and faster alert triage workflows are now generally available across Elastic Cloud deployments.",
+        url: "https://www.elastic.co/docs/release-notes"
+      },
+      {
+        tag: "[Preview]",
+        version: "9.x",
+        text:
+          "Automated investigation timeline summaries are available in technical preview for Elastic Security environments.",
+        url: "https://www.elastic.co/docs/release-notes"
+      }
+    ],
+    webUpdates: [
+      {
+        source: "Elastic Security Labs",
+        items: [
+          {
+            date: "2026-12-29",
+            title: "Detecting Living-off-the-Cloud Credential Abuse at Scale",
+            summary:
+              "Analyzes recent OAuth token theft and identity-provider persistence techniques targeting enterprise SaaS tenants. Provides practical telemetry requirements and ES|QL hunting queries for SOC teams.",
+            url: "https://www.elastic.co/security-labs"
+          }
+        ]
+      },
+      {
+        source: "CISA Cybersecurity Advisories",
+        items: [
+          {
+            date: "2026-12-29",
+            title: "CISA Adds Two Edge Appliance Vulnerabilities to KEV Catalog",
+            summary:
+              "Highlights active exploitation of authentication bypass flaws in internet-facing edge gateways and urges immediate patching and log review for anomalous admin sessions.",
+            url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+          }
+        ]
+      }
+    ],
+    domainUpdates: [
+      {
+        domain: "Threats",
+        items: [
+          {
+            lead: "Continued surge in SaaS token replay campaigns",
+            text:
+              "Multiple threat intelligence feeds report adversaries shifting from password spraying to session-cookie and OAuth consent phishing, reinforcing the need for least-privilege read-only app scopes.",
+            url: "https://www.cisa.gov/cybersecurity-advisories"
+          }
+        ]
+      },
+      {
+        domain: "AI & LLM Security",
+        items: [
+          {
+            lead: "Prompt injection hardening in enterprise summarization workflows",
+            text:
+              "Industry guidance emphasizes strict separation between untrusted message content and system instructions, plus automated redaction of passcodes and credentials prior to summarization.",
+            url: "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+          }
+        ]
+      }
+    ],
+    rawLinks: [
+      {
+        label: "Slack (#cust-acme-financial): Ingestion sizing confirmation",
+        url: "https://example.slack.com/archives/C01SAMPLE01/p1767050000000100"
+      },
+      {
+        label: "Slack (#cust-northwind-energy): Pilot upgrade completion",
+        url: "https://example.slack.com/archives/C01SAMPLE02/p1767051200000200"
+      },
+      { label: "Web: Elastic Security Labs", url: "https://www.elastic.co/security-labs" }
+    ]
+  };
+
+  var docUrl = renderBriefGoogleDoc_(
+    cfg.briefFolderId,
+    existingDocFile,
+    docTitle,
+    sampleWin,
+    sampleBrief,
+    "6 routine/forum threads marked read & archived",
+    2,
+    sampleCfg
+  );
+  Logger.log("createEnglishSampleBriefDoc result: " + JSON.stringify({ ok: true, docTitle: docTitle, docUrl: docUrl }));
+  return { ok: true, docTitle: docTitle, docUrl: docUrl };
+}
+
