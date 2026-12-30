@@ -48,9 +48,23 @@ Each user can choose their preferred output language and timezone in `USER_CONFI
 
 ---
 
-## Externalized Per-Section Configuration (`Config.example.gs`)
+## Category-First Architecture & Configuration (`Config.example.gs`)
 
-Copy [gas/Config.example.gs](./gas/Config.example.gs) to `gas/Config.local.gs` (gitignored) so you can customize every brief section without modifying `Code.gs`:
+Instead of organizing collection around raw source codes, Morning Brief is **category-first**: each brief category aggregates all relevant sources (Calendar, Gmail, Slack, Drive recordings, RSS/Web feeds, and grounded search) before summarization.
+
+```text
+Category          Aggregated Sources
+─────────────────────────────────────────────────────────────────────────────
+scheduleToday  ◀── Google Calendar (today only)
+actionItems    ◀── Slack mentions & participated threads + Unreplied/starred Gmail
+customers      ◀── Customer Slack channels (incl. private) + Customer Gmail + Customer RSS
+team           ◀── Team Slack channels + Team Gmail
+product        ◀── Product Slack channels + All-Hands transcripts + Forum Gmail + Product RSS
+webUpdates     ◀── Configured RSS / RDF feeds (excerpt-based summaries)
+domains        ◀── Intel Slack channels + Industry RSS / RDF + Daily Google Search Grounding
+```
+
+Copy [gas/Config.example.gs](./gas/Config.example.gs) to `gas/Config.local.gs` (gitignored) so you can customize every brief category without modifying `Code.gs`:
 
 | Config Section | Brief Section | What You Configure |
 |---|---|---|

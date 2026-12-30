@@ -39,12 +39,12 @@ var USER_CONFIG = {
     gmail: {
       queries: [
         {
-          bucket: "G1",
+          label: "team_recent",
           q: 'newer_than:3d -from:notifications@github.com -filename:ics -subject:"Invitation:" -subject:"Accepted:" -subject:"Updated invitation:" -subject:"Morning Brief 20"',
           max: 50
         },
         {
-          bucket: "G1_DOCUSIGN",
+          label: "docusign",
           q: "from:docusign newer_than:14d",
           max: 15
         }
@@ -59,10 +59,12 @@ var USER_CONFIG = {
   // 3. Product sources (Slack, All-Hands Recordings, Email, Web)
   product: {
     slack: {
-      releaseChannels: ["product-releases"],
-      securityUpdateChannels: ["intel-security-updates"],
-      intelReleaseChannels: ["intel-releases"],
-      projectChannels: ["project-roadmap"]
+      channels: [
+        "product-releases",
+        "intel-security-updates",
+        "intel-releases",
+        "project-roadmap"
+      ]
     },
     eah: {
       enabled: true,
@@ -72,9 +74,10 @@ var USER_CONFIG = {
     gmail: {
       queries: [
         {
-          bucket: "G2_FORUMS",
+          label: "product_forums",
           q: '(category:forums OR label:leadership OR label:must-read OR from:release-team) newer_than:4d -from:notifications@github.com -subject:"Morning Brief 20"',
-          max: 40
+          max: 40,
+          autoArchiveCandidate: true
         }
       ]
     },
@@ -118,9 +121,10 @@ var USER_CONFIG = {
       protectedDomains: ["example-customer.com", "gov", "go.jp"],
       queries: [
         {
-          bucket: "G3_ACTION",
+          label: "customer_and_action_inbox",
           q: '(label:action-required OR is:starred OR (in:inbox newer_than:14d -category:promotions -category:social -category:forums)) -from:notifications@github.com -subject:"Morning Brief 20"',
-          max: 35
+          max: 35,
+          includeOlderIfUnreplied: true
         }
       ]
     },

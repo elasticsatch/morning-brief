@@ -30,12 +30,12 @@ var DEFAULT_USER_CONFIG_ = {
     gmail: {
       queries: [
         {
-          bucket: "G1",
+          label: "team_recent",
           q: 'newer_than:3d -from:notifications@github.com -filename:ics -subject:"Invitation:" -subject:"Accepted:" -subject:"Updated invitation:" -subject:"Morning Brief 20"',
           max: 50
         },
         {
-          bucket: "G1_DOCUSIGN",
+          label: "docusign",
           q: "from:docusign newer_than:14d",
           max: 15
         }
@@ -48,22 +48,20 @@ var DEFAULT_USER_CONFIG_ = {
   },
   product: {
     slack: {
-      releaseChannels: [],
-      securityUpdateChannels: [],
-      intelReleaseChannels: [],
-      projectChannels: []
+      channels: []
     },
     eah: {
       enabled: true,
-      label: "All Hands 録画",
+      label: "All Hands Recording",
       gmailQuery: 'subject:"[RECORDING]" newer_than:14d -from:notifications@github.com'
     },
     gmail: {
       queries: [
         {
-          bucket: "G2_FORUMS",
+          label: "product_forums",
           q: '(category:forums OR label:leadership OR label:must-read OR from:release-team) newer_than:4d -from:notifications@github.com -subject:"Morning Brief 20"',
-          max: 40
+          max: 40,
+          autoArchiveCandidate: true
         }
       ]
     },
@@ -71,7 +69,7 @@ var DEFAULT_USER_CONFIG_ = {
       feeds: []
     },
     promptNote:
-      "現行版・次期版の公式リリース・アドバイザリ変更点を [GA] [不具合] [脆弱性] [破壊的変更] [Preview] のタグで要約すること。"
+      "Summarize official release notes and advisories using [GA], [Bug], [Vulnerability], [Breaking], or [Preview] tags."
   },
   webUpdates: {
     feeds: [
@@ -81,26 +79,7 @@ var DEFAULT_USER_CONFIG_ = {
         url: "https://www.elastic.co/security-labs/rss/feed.xml",
         type: "rss2",
         maxDescLen: 2200,
-        filterRule: "新着全件を約 2 行で要約"
-      },
-      {
-        id: "piyolog",
-        label: "piyolog",
-        url: "https://piyolog.hatenadiary.jp/rss",
-        type: "rss2",
-        maxDescLen: 2200,
-        dateFromUrlRegex: "/entry/(\\d{4})/(\\d{2})/(\\d{2})/",
-        filterRule: "新着全件を約 2 行で要約"
-      },
-      {
-        id: "maruyama",
-        label: "丸山ブログ",
-        url: "https://maruyama-mitsuhiko2.cocolog-nifty.com/blog/index.rdf",
-        type: "rdf",
-        maxDescLen: 2200,
-        dateFromTitleRegex: "\\((\\d{4})\\.(\\d{2})\\.(\\d{2})\\)\\s*$",
-        filterRule:
-          "政府・公的機関の制度／ガイダンス、AI 安全性、暗号／PQC 標準に該当する記事のみ約 2 行で要約"
+        filterRule: "Include all new posts with a concise ~2-line summary."
       }
     ]
   },
@@ -110,19 +89,13 @@ var DEFAULT_USER_CONFIG_ = {
       extraChannels: []
     },
     gmail: {
-      protectedDomains: [
-        "cyber.go.jp",
-        "cas.go.jp",
-        "cao.go.jp",
-        "ipa.go.jp",
-        "digital.go.jp",
-        "meti.go.jp"
-      ],
+      protectedDomains: ["gov", "go.jp"],
       queries: [
         {
-          bucket: "G3_ACTION",
+          label: "customer_and_action_inbox",
           q: '(label:action-required OR is:starred OR (in:inbox newer_than:14d -category:promotions -category:social -category:forums)) -from:notifications@github.com -subject:"Morning Brief 20"',
-          max: 35
+          max: 35,
+          includeOlderIfUnreplied: true
         }
       ]
     },
@@ -133,13 +106,13 @@ var DEFAULT_USER_CONFIG_ = {
   },
   domains: {
     priorityOrder: [
-      "製品",
-      "方向性",
-      "脅威",
-      "AI・LLM",
-      "競合・市場",
-      "顧客業界・規制",
-      "価格・ライセンス"
+      "Product",
+      "Strategy & Direction",
+      "Threats",
+      "AI & LLM Security",
+      "Competitors & Market",
+      "Customer Industry & Regulation",
+      "Pricing & Licensing"
     ],
     slack: {
       wildcardPrefix: "intel-",
@@ -148,56 +121,42 @@ var DEFAULT_USER_CONFIG_ = {
     feeds: [
       {
         id: "cisa_advisories",
-        domain: "脅威・規制",
+        domain: "Threats & Regulation",
         label: "CISA Advisories & KEV",
         url: "https://www.cisa.gov/cybersecurity-advisories/all.xml",
         type: "rss2"
       },
       {
-        id: "jpcert",
-        domain: "脅威・規制",
-        label: "JPCERT/CC",
-        url: "https://www.jpcert.or.jp/rss/jpcert.rdf",
-        type: "rdf"
-      },
-      {
-        id: "ipa_alert",
-        domain: "脅威・規制",
-        label: "IPA 重要なセキュリティ情報",
-        url: "https://www.ipa.go.jp/security/rss/alert.rdf",
-        type: "rdf"
-      },
-      {
         id: "the_hacker_news",
-        domain: "脅威・AI",
+        domain: "Threats & AI",
         label: "The Hacker News",
         url: "https://feeds.feedburner.com/TheHackersNews",
         type: "rss2"
       },
       {
         id: "bleeping_computer",
-        domain: "脅威・AI",
+        domain: "Threats & AI",
         label: "BleepingComputer",
         url: "https://www.bleepingcomputer.com/feed/",
         type: "rss2"
       },
       {
         id: "google_cloud_sec",
-        domain: "競合・市場",
+        domain: "Competitors & Market",
         label: "Google Cloud Security",
         url: "https://cloudblog.withgoogle.com/products/identity-security/rss/",
         type: "rss2"
       },
       {
         id: "microsoft_sec",
-        domain: "競合・脅威・AI",
+        domain: "Competitors, Threats & AI",
         label: "Microsoft Security Blog",
         url: "https://www.microsoft.com/en-us/security/blog/feed/",
         type: "rss2"
       },
       {
         id: "crowdstrike_blog",
-        domain: "競合・市場",
+        domain: "Competitors & Market",
         label: "CrowdStrike Blog",
         url: "https://www.crowdstrike.com/en-us/blog/feed/",
         type: "rss2"
@@ -441,6 +400,62 @@ function getConfig_() {
       ? props.SLACK_ALLOW_PRIVATE_CHANNELS === "true"
       : merged.slackAdvanced.allowPrivateChannels !== false;
 
+  // Consolidate product Slack channels (supports unified `channels` as well as legacy split keys)
+  var productSlackCfg = (merged.product && merged.product.slack) || {};
+  var mergedProductChannels = uniqueStrings_(
+    parseSlackChannelList_(productSlackCfg.channels)
+      .concat(parseSlackChannelList_(productSlackCfg.releaseChannels))
+      .concat(parseSlackChannelList_(productSlackCfg.securityUpdateChannels))
+      .concat(parseSlackChannelList_(productSlackCfg.intelReleaseChannels))
+      .concat(parseSlackChannelList_(productSlackCfg.projectChannels))
+  );
+
+  var teamSlackChannels = parseSlackChannelList_(
+    props.SLACK_TEAM_CHANNELS !== undefined
+      ? props.SLACK_TEAM_CHANNELS
+      : props.SLACK_S1_CHANNELS !== undefined
+        ? props.SLACK_S1_CHANNELS
+        : merged.team.slack.channels
+  );
+  var customerWildcardPrefix = cleanSlackChannelName_(
+    props.SLACK_CUSTOMER_PREFIX !== undefined
+      ? props.SLACK_CUSTOMER_PREFIX
+      : props.SLACK_S1_WILDCARD_PREFIX !== undefined
+        ? props.SLACK_S1_WILDCARD_PREFIX
+        : merged.customers.slack.wildcardPrefix
+  );
+  var customerExtraChannels = parseSlackChannelList_(
+    props.SLACK_CUSTOMER_CHANNELS !== undefined
+      ? props.SLACK_CUSTOMER_CHANNELS
+      : props.SLACK_EXTRA_CUST_CHANNELS !== undefined
+        ? props.SLACK_EXTRA_CUST_CHANNELS
+        : merged.customers.slack.extraChannels
+  );
+  var productSlackChannels =
+    props.SLACK_PRODUCT_CHANNELS !== undefined
+      ? parseSlackChannelList_(props.SLACK_PRODUCT_CHANNELS)
+      : uniqueStrings_(
+          mergedProductChannels
+            .concat(parseSlackChannelList_(props.SLACK_S2_CHANNELS))
+            .concat(parseSlackChannelList_(props.SLACK_S4_CHANNELS))
+            .concat(parseSlackChannelList_(props.SLACK_S5_CHANNELS))
+            .concat(parseSlackChannelList_(props.SLACK_S6_CHANNELS))
+        );
+  var domainWildcardPrefix = cleanSlackChannelName_(
+    props.SLACK_DOMAIN_PREFIX !== undefined
+      ? props.SLACK_DOMAIN_PREFIX
+      : props.SLACK_INTEL_WILDCARD_PREFIX !== undefined
+        ? props.SLACK_INTEL_WILDCARD_PREFIX
+        : merged.domains.slack.wildcardPrefix
+  );
+  var domainSlackChannels = parseSlackChannelList_(
+    props.SLACK_DOMAIN_CHANNELS !== undefined
+      ? props.SLACK_DOMAIN_CHANNELS
+      : props.SLACK_SW1_CHANNELS !== undefined
+        ? props.SLACK_SW1_CHANNELS
+        : merged.domains.slack.channels
+  );
+
   return {
     geminiApiKey: (props.GEMINI_API_KEY || "").trim(),
     geminiModel: (props.GEMINI_MODEL || merged.general.geminiModel || "gemini-2.5-pro").trim(),
@@ -457,50 +472,13 @@ function getConfig_() {
     slackAllowPrivateChannels: allowPrivateChannels,
     slackWorkspaceId: (props.SLACK_WORKSPACE_ID || merged.slackAdvanced.workspaceId || "").trim(),
     slackPreseededChannelIds: merged.slackAdvanced.preseededChannelIds || {},
-    slackChannels: {
-      s1: parseSlackChannelList_(
-        props.SLACK_S1_CHANNELS !== undefined ? props.SLACK_S1_CHANNELS : merged.team.slack.channels
-      ),
-      s1WildcardPrefix: cleanSlackChannelName_(
-        props.SLACK_S1_WILDCARD_PREFIX !== undefined
-          ? props.SLACK_S1_WILDCARD_PREFIX
-          : merged.customers.slack.wildcardPrefix
-      ),
-      extraCust: parseSlackChannelList_(
-        props.SLACK_EXTRA_CUST_CHANNELS !== undefined
-          ? props.SLACK_EXTRA_CUST_CHANNELS
-          : merged.customers.slack.extraChannels
-      ),
-      intelWildcardPrefix: cleanSlackChannelName_(
-        props.SLACK_INTEL_WILDCARD_PREFIX !== undefined
-          ? props.SLACK_INTEL_WILDCARD_PREFIX
-          : merged.domains.slack.wildcardPrefix
-      ),
-      s2: parseSlackChannelList_(
-        props.SLACK_S2_CHANNELS !== undefined
-          ? props.SLACK_S2_CHANNELS
-          : merged.product.slack.releaseChannels
-      ),
-      s4: parseSlackChannelList_(
-        props.SLACK_S4_CHANNELS !== undefined
-          ? props.SLACK_S4_CHANNELS
-          : merged.product.slack.securityUpdateChannels
-      ),
-      s5: parseSlackChannelList_(
-        props.SLACK_S5_CHANNELS !== undefined
-          ? props.SLACK_S5_CHANNELS
-          : merged.product.slack.intelReleaseChannels
-      ),
-      s6: parseSlackChannelList_(
-        props.SLACK_S6_CHANNELS !== undefined
-          ? props.SLACK_S6_CHANNELS
-          : merged.product.slack.projectChannels
-      ),
-      sw1: parseSlackChannelList_(
-        props.SLACK_SW1_CHANNELS !== undefined
-          ? props.SLACK_SW1_CHANNELS
-          : merged.domains.slack.channels
-      )
+    slackByCategory: {
+      teamChannels: teamSlackChannels,
+      customerWildcardPrefix: customerWildcardPrefix,
+      customerExtraChannels: customerExtraChannels,
+      productChannels: productSlackChannels,
+      domainWildcardPrefix: domainWildcardPrefix,
+      domainChannels: domainSlackChannels
     },
     scheduleToday: merged.scheduleToday,
     team: merged.team,
@@ -739,6 +717,15 @@ function runMorningBrief(options) {
       return collectWebAndRss_(windowInfo, cfg);
     });
 
+    var categorySources = buildCategoryAggregatedSources_(
+      cfg,
+      calendarData,
+      gmailResult,
+      eahData,
+      slackData,
+      webData
+    );
+
     var promptPayload = {
       meta: {
         today: windowInfo.todayStr,
@@ -755,18 +742,8 @@ function runMorningBrief(options) {
           return it.date !== windowInfo.todayStr;
         })
         .slice(-60),
-      sources: {
-        calendar: calendarData,
-        gmail: gmailResult.ok
-          ? {
-              threads: gmailResult.data.threads,
-              counts: gmailResult.data.counts
-            }
-          : gmailResult,
-        eahRecording: eahData,
-        slack: slackData,
-        web: webData
-      }
+      categories: categorySources.categories,
+      collectionErrors: categorySources.errors
     };
 
     var structuredBrief = callGeminiForBrief_(cfg, frameworkText, promptPayload, windowInfo.isMonday);
@@ -940,8 +917,121 @@ function readGoogleDocPlainText_(docId) {
   return doc.getBody().getText();
 }
 
+function normalizeSlackCategories_(slackPayload, cfg) {
+  var empty = { team: [], customers: [], product: [], domains: [], mentions: [] };
+  if (!slackPayload) return empty;
+  if (slackPayload.categories) {
+    return {
+      team: slackPayload.categories.team || [],
+      customers: slackPayload.categories.customers || [],
+      product: slackPayload.categories.product || [],
+      domains: slackPayload.categories.domains || [],
+      mentions: slackPayload.categories.mentions || []
+    };
+  }
+  // Backward-compatible adapter for legacy Chrome extension payloads (S1..S6, SW1)
+  var b = slackPayload.buckets || {};
+  var custPrefix = (cfg && cfg.slackByCategory && cfg.slackByCategory.customerWildcardPrefix) || "";
+  var extraCustMap = {};
+  ((cfg && cfg.slackByCategory && cfg.slackByCategory.customerExtraChannels) || []).forEach(
+    function (c) {
+      extraCustMap[c] = true;
+    }
+  );
+  var teamMsgs = [];
+  var customerMsgs = [];
+  (b.S1 || []).forEach(function (m) {
+    var chName = cleanSlackChannelName_(m && m.channel);
+    if ((custPrefix && chName.indexOf(custPrefix) === 0) || extraCustMap[chName]) {
+      customerMsgs.push(m);
+    } else {
+      teamMsgs.push(m);
+    }
+  });
+  return {
+    team: teamMsgs,
+    customers: customerMsgs,
+    product: [].concat(b.S2 || [], b.S4 || [], b.S5 || [], b.S6 || []),
+    domains: b.SW1 || [],
+    mentions: b.S3 || []
+  };
+}
+
 /**
- * C1: Google Calendar（当日予定のみ / USER_CONFIG.scheduleToday に従う）
+ * 収集済みの各ソース（Calendar / Gmail / Slack / Recording / Web）を、
+ * ブリーフのカテゴリー単位（scheduleToday / actionItems / customers / team / product / webUpdates / domains）
+ * へ集約する。
+ */
+function buildCategoryAggregatedSources_(cfg, calendarData, gmailResult, eahData, slackData, webData) {
+  var errors = [];
+  if (!calendarData.ok && calendarData.errorLine) errors.push(calendarData.errorLine);
+  if (!gmailResult.ok && gmailResult.errorLine) errors.push(gmailResult.errorLine);
+  if (!eahData.ok && eahData.errorLine) errors.push(eahData.errorLine);
+  if (!slackData.ok && slackData.errorLine) errors.push(slackData.errorLine);
+  if (!webData.ok && webData.errorLine) errors.push(webData.errorLine);
+
+  var gmailByCat =
+    gmailResult.ok && gmailResult.data && gmailResult.data.byCategory
+      ? gmailResult.data.byCategory
+      : { team: [], product: [], customers: [], actionItems: [] };
+  var slackPayload =
+    slackData.ok && slackData.data && slackData.data.available ? slackData.data.payload : null;
+  var slackByCat = normalizeSlackCategories_(slackPayload, cfg);
+  var slackStatus = slackData.ok
+    ? {
+        available: Boolean(slackData.data && slackData.data.available),
+        source: (slackData.data && slackData.data.source) || "none",
+        note: (slackData.data && slackData.data.note) || "",
+        stats: (slackPayload && slackPayload.stats) || null
+      }
+    : { available: false, error: slackData.errorLine };
+  var web = webData.ok && webData.data ? webData.data : {};
+
+  return {
+    errors: errors,
+    categories: {
+      scheduleToday: {
+        calendar: calendarData.ok ? calendarData.data : { error: calendarData.errorLine }
+      },
+      actionItems: {
+        slackMentionsAndThreads: slackByCat.mentions,
+        unrepliedOrStarredEmails: gmailByCat.actionItems
+      },
+      customers: {
+        slack: slackByCat.customers,
+        emails: gmailByCat.customers,
+        webFeeds: web.customerWebFeeds || [],
+        searchHint: (cfg.customers && cfg.customers.web && cfg.customers.web.searchHint) || ""
+      },
+      team: {
+        slack: slackByCat.team,
+        emails: gmailByCat.team
+      },
+      product: {
+        slack: slackByCat.product,
+        recordings: eahData.ok ? eahData.data : { error: eahData.errorLine },
+        emails: gmailByCat.product,
+        webFeeds: web.productWebFeeds || []
+      },
+      webUpdates: {
+        feeds: web.webUpdates || []
+      },
+      domains: {
+        priorityOrder: (cfg.domains && cfg.domains.priorityOrder) || [],
+        slack: slackByCat.domains,
+        externalFeeds: web.externalTrendFeeds || [],
+        dailyWebSearch: web.dailyWorldTrends || null
+      },
+      sourceStatus: {
+        slack: slackStatus,
+        gmailCounts: gmailResult.ok && gmailResult.data ? gmailResult.data.counts : null
+      }
+    }
+  };
+}
+
+/**
+ * Google Calendar（当日予定のみ / USER_CONFIG.scheduleToday に従う）
  */
 function collectCalendar_(win, cfg) {
   var schedCfg = (cfg && cfg.scheduleToday) || {};
@@ -984,14 +1074,30 @@ function collectCalendar_(win, cfg) {
 }
 
 /**
- * Gmail 収集（team / product / customers の各クエリを統合）+ 自動既読・アーカイブ候補判定
+ * Gmail 収集（team / product / customers の各カテゴリークエリを実行し、カテゴリー別に整理）
+ * ＋自動既読・アーカイブ候補判定
  */
 function collectGmail_(win, cfg) {
   var myEmail = (Session.getActiveUser().getEmail() || "").toLowerCase();
-  var queries = []
-    .concat((cfg.team && cfg.team.gmail && cfg.team.gmail.queries) || [])
-    .concat((cfg.product && cfg.product.gmail && cfg.product.gmail.queries) || [])
-    .concat((cfg.customers && cfg.customers.gmail && cfg.customers.gmail.queries) || []);
+  var taggedQueries = [];
+  var pushCategoryQueries = function (categoryName, list) {
+    (list || []).forEach(function (spec) {
+      if (!spec || !spec.q) return;
+      taggedQueries.push({
+        category: categoryName,
+        label: spec.label || spec.bucket || categoryName,
+        q: spec.q,
+        max: spec.max || 35,
+        autoArchiveCandidate:
+          Boolean(spec.autoArchiveCandidate) || spec.bucket === "G2_FORUMS",
+        includeOlderIfUnreplied:
+          Boolean(spec.includeOlderIfUnreplied) || spec.bucket === "G3_ACTION"
+      });
+    });
+  };
+  pushCategoryQueries("team", cfg.team && cfg.team.gmail && cfg.team.gmail.queries);
+  pushCategoryQueries("product", cfg.product && cfg.product.gmail && cfg.product.gmail.queries);
+  pushCategoryQueries("customers", cfg.customers && cfg.customers.gmail && cfg.customers.gmail.queries);
 
   var excludeRegexes = ((cfg.team && cfg.team.gmail && cfg.team.gmail.excludeSubjectRegexes) || [])
     .map(function (pat) {
@@ -1006,21 +1112,33 @@ function collectGmail_(win, cfg) {
   var threadMap = {};
   var archivableThreadIds = [];
 
-  queries.forEach(function (spec) {
-    if (!spec || !spec.q) return;
-    var threads = GmailApp.search(spec.q, 0, spec.max || 35);
+  taggedQueries.forEach(function (spec) {
+    var threads = GmailApp.search(spec.q, 0, spec.max);
     threads.forEach(function (th) {
       var id = th.getId();
       if (!threadMap[id]) {
-        threadMap[id] = { thread: th, buckets: [] };
+        threadMap[id] = {
+          thread: th,
+          categories: [],
+          queryLabels: [],
+          autoArchiveCandidate: false,
+          includeOlderIfUnreplied: false
+        };
       }
-      if (threadMap[id].buckets.indexOf(spec.bucket) === -1) {
-        threadMap[id].buckets.push(spec.bucket);
+      if (threadMap[id].categories.indexOf(spec.category) === -1) {
+        threadMap[id].categories.push(spec.category);
       }
+      if (threadMap[id].queryLabels.indexOf(spec.label) === -1) {
+        threadMap[id].queryLabels.push(spec.label);
+      }
+      if (spec.autoArchiveCandidate) threadMap[id].autoArchiveCandidate = true;
+      if (spec.includeOlderIfUnreplied) threadMap[id].includeOlderIfUnreplied = true;
     });
   });
 
   var outThreads = [];
+  var byCategory = { team: [], product: [], customers: [], actionItems: [] };
+
   Object.keys(threadMap).forEach(function (id) {
     var entry = threadMap[id];
     var th = entry.thread;
@@ -1029,7 +1147,7 @@ function collectGmail_(win, cfg) {
 
     var lastMsg = msgs[msgs.length - 1];
     var lastDate = lastMsg.getDate();
-    var subject = th.getFirstMessageSubject() || "(件名なし)";
+    var subject = th.getFirstMessageSubject() || "(No subject)";
 
     // 除外パターンに一致する通知や自身が出力した Morning Brief 配信メールを除外
     for (var exIdx = 0; exIdx < excludeRegexes.length; exIdx++) {
@@ -1042,7 +1160,6 @@ function collectGmail_(win, cfg) {
     });
 
     var tz = (win && win.timeZone) || (cfg && cfg.timeZone) || "UTC";
-    // 長いスレッドでも末尾側の最新メッセージを確実に取得
     var recentMsgs = msgs.slice(Math.max(0, msgs.length - 4)).map(function (m) {
       var plain = redactPasscodes_(m.getPlainBody() || "");
       return {
@@ -1055,21 +1172,40 @@ function collectGmail_(win, cfg) {
 
     var lastFrom = (lastMsg.getFrom() || "").toLowerCase();
     var iRepliedLast = myEmail && lastFrom.indexOf(myEmail) !== -1;
+    var matchesProtectedDomain = threadMatchesProtectedDomain_(msgs, cfg.protectedDomains);
+    if (matchesProtectedDomain && entry.categories.indexOf("customers") === -1) {
+      entry.categories.push("customers");
+    }
 
-    // D1: 自動既読化・アーカイブ対象判定
-    if (isEligibleForAutoArchive_(th, msgs, labels, entry.buckets, cfg, myEmail)) {
+    // 自動既読化・アーカイブ対象判定
+    if (
+      isEligibleForAutoArchive_(
+        th,
+        msgs,
+        labels,
+        entry.autoArchiveCandidate,
+        matchesProtectedDomain,
+        myEmail
+      )
+    ) {
       archivableThreadIds.push(id);
     }
 
-    // 新着ウィンドウ外かつ G3 要対応でもない古い既読スレッドはプロンプト節約のため絞る
     var isRecent = lastDate.getTime() >= win.prevBizStart.getTime();
-    var isActionCandidate = entry.buckets.indexOf("G3_ACTION") !== -1 && !iRepliedLast;
+    var isActionCandidate =
+      !iRepliedLast &&
+      (entry.includeOlderIfUnreplied ||
+        th.hasStarredMessages() ||
+        labels.some(function (l) {
+          return l.toLowerCase() === "action-required";
+        }));
     if (!isRecent && !isActionCandidate) return;
 
-    outThreads.push({
+    var record = {
       threadId: id,
       url: "https://mail.google.com/mail/u/0/#all/" + id,
-      buckets: entry.buckets,
+      categories: entry.categories,
+      queryLabels: entry.queryLabels,
       subject: subject,
       messageCount: msgs.length,
       isUnread: th.isUnread(),
@@ -1078,44 +1214,64 @@ function collectGmail_(win, cfg) {
       labels: labels,
       lastDateLocal: Utilities.formatDate(lastDate, tz, "yyyy-MM-dd HH:mm"),
       recentMessages: recentMsgs
-    });
+    };
+    outThreads.push(record);
   });
 
   outThreads.sort(function (a, b) {
     return a.lastDateLocal < b.lastDateLocal ? 1 : -1;
   });
 
+  var cappedThreads = outThreads.slice(0, 65);
+  cappedThreads.forEach(function (rec) {
+    if (rec.categories.indexOf("team") !== -1) byCategory.team.push(rec);
+    if (rec.categories.indexOf("product") !== -1) byCategory.product.push(rec);
+    if (rec.categories.indexOf("customers") !== -1) byCategory.customers.push(rec);
+    if (!rec.iRepliedLast && (rec.inInbox || rec.isUnread)) {
+      byCategory.actionItems.push(rec);
+    }
+  });
+
   return {
-    threads: outThreads.slice(0, 65),
+    threads: cappedThreads,
+    byCategory: byCategory,
     counts: {
       totalInspected: Object.keys(threadMap).length,
-      includedForBrief: Math.min(outThreads.length, 65),
+      includedForBrief: cappedThreads.length,
       archivableCandidates: archivableThreadIds.length
     },
     archivableThreadIds: archivableThreadIds
   };
 }
 
-function isEligibleForAutoArchive_(thread, msgs, labelNames, buckets, cfg, myEmail) {
+function threadMatchesProtectedDomain_(msgs, protectedDomains) {
+  if (!protectedDomains || !protectedDomains.length) return false;
+  for (var i = 0; i < msgs.length; i++) {
+    var participants = [msgs[i].getFrom(), msgs[i].getTo(), msgs[i].getCc()].join(" ").toLowerCase();
+    for (var d = 0; d < protectedDomains.length; d++) {
+      var dom = protectedDomains[d];
+      if (dom && (participants.indexOf("@" + dom) !== -1 || participants.indexOf("." + dom) !== -1)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isEligibleForAutoArchive_(
+  thread,
+  msgs,
+  labelNames,
+  isForumArchiveCandidate,
+  matchesProtectedDomain,
+  myEmail
+) {
   if (thread.hasStarredMessages()) return false;
+  if (matchesProtectedDomain) return false;
   var lowerLabels = labelNames.map(function (l) {
     return l.toLowerCase();
   });
   if (lowerLabels.indexOf("action-required") !== -1) return false;
-
-  // 顧客・官公庁ドメインが1通でも含まれるスレッドは絶対に自動アーカイブしない
-  for (var i = 0; i < msgs.length; i++) {
-    var participants = [msgs[i].getFrom(), msgs[i].getTo(), msgs[i].getCc()].join(" ").toLowerCase();
-    for (var d = 0; d < cfg.protectedDomains.length; d++) {
-      var dom = cfg.protectedDomains[d];
-      if (dom && participants.indexOf("@" + dom) !== -1) {
-        return false;
-      }
-      if (dom && participants.indexOf("." + dom) !== -1) {
-        return false;
-      }
-    }
-  }
 
   // Forums / メーリングリストヘッダー (List-Id / Precedence: list|bulk) を持つ定型配信のみ対象
   var lastMsg = msgs[msgs.length - 1];
@@ -1128,7 +1284,7 @@ function isEligibleForAutoArchive_(thread, msgs, labelNames, buckets, cfg, myEma
     precedence === "list" ||
     (autoSubmitted && autoSubmitted !== "no");
 
-  if (!isMailingList && buckets.indexOf("G2_FORUMS") === -1) {
+  if (!isMailingList && !isForumArchiveCandidate) {
     return false;
   }
 
@@ -1334,57 +1490,53 @@ function collectSlackViaUserToken_(win, cfg) {
   });
 
   // 3. 参加中チャネル一覧を取得（プライベートチャネル権限がない場合は public_channel のみへ自動縮退）
+  var slackCfg = cfg.slackByCategory;
   var privateChannelNames = {};
   var joinedDiscovery = loadSlackJoinedChannels_(
     token,
     channelIdMap,
     privateChannelNames,
     includePrivate,
-    cfg.slackChannels.s1WildcardPrefix,
-    cfg.slackChannels.intelWildcardPrefix
+    slackCfg.customerWildcardPrefix,
+    slackCfg.domainWildcardPrefix
   );
   includePrivate = joinedDiscovery.privateChannelsEnabled;
 
-  // 4. 収集対象チャネルのプラン構築
+  // 4. カテゴリー単位で収集対象チャネルのプラン構築
   var dailyOldestSec = Math.floor(win.prevBizStart.getTime() / 1000);
-  var weeklyOldestSec = Math.floor((win.todayMidnightJst.getTime() - 7 * 86400000) / 1000);
-  var swOldestSec = win.isMonday ? weeklyOldestSec : dailyOldestSec;
+  var weeklyOldestSec = Math.floor((win.todayMidnight.getTime() - 7 * 86400000) / 1000);
+  var domainOldestSec = win.isMonday ? weeklyOldestSec : dailyOldestSec;
 
-  var allCust = uniqueStrings_(
-    (cfg.slackChannels.extraCust || []).concat(joinedDiscovery.cust || [])
+  var allCustomerChannels = uniqueStrings_(
+    (slackCfg.customerExtraChannels || []).concat(joinedDiscovery.cust || [])
   ).sort();
-  var s1All = uniqueStrings_((cfg.slackChannels.s1 || []).concat(allCust));
+  var teamChannels = uniqueStrings_(slackCfg.teamChannels || []);
+  var productChannels = uniqueStrings_(slackCfg.productChannels || []);
 
-  var s4Map = {};
-  (cfg.slackChannels.s4 || []).forEach(function (c) {
-    s4Map[c] = true;
+  var productChannelMap = {};
+  productChannels.forEach(function (c) {
+    productChannelMap[c] = true;
   });
-  var s5Map = {};
-  (cfg.slackChannels.s5 || []).forEach(function (c) {
-    s5Map[c] = true;
-  });
-  var extraIntelChannels = (joinedDiscovery.intel || []).filter(function (c) {
-    return !s4Map[c] && !s5Map[c];
-  });
+  var domainChannels = uniqueStrings_(
+    (slackCfg.domainChannels || []).concat(
+      (joinedDiscovery.intel || []).filter(function (c) {
+        return !productChannelMap[c];
+      })
+    )
+  );
 
   var channelSpecs = [];
-  s1All.forEach(function (ch) {
-    channelSpecs.push({ bucket: "S1", name: ch, oldestSec: dailyOldestSec });
+  teamChannels.forEach(function (ch) {
+    channelSpecs.push({ category: "team", name: ch, oldestSec: dailyOldestSec });
   });
-  (cfg.slackChannels.s2 || []).forEach(function (ch) {
-    channelSpecs.push({ bucket: "S2", name: ch, oldestSec: dailyOldestSec });
+  allCustomerChannels.forEach(function (ch) {
+    channelSpecs.push({ category: "customers", name: ch, oldestSec: dailyOldestSec });
   });
-  (cfg.slackChannels.s4 || []).forEach(function (ch) {
-    channelSpecs.push({ bucket: "S4", name: ch, oldestSec: dailyOldestSec });
+  productChannels.forEach(function (ch) {
+    channelSpecs.push({ category: "product", name: ch, oldestSec: dailyOldestSec });
   });
-  (cfg.slackChannels.s5 || []).forEach(function (ch) {
-    channelSpecs.push({ bucket: "S5", name: ch, oldestSec: dailyOldestSec });
-  });
-  (cfg.slackChannels.s6 || []).forEach(function (ch) {
-    channelSpecs.push({ bucket: "S6", name: ch, oldestSec: dailyOldestSec });
-  });
-  uniqueStrings_((cfg.slackChannels.sw1 || []).concat(extraIntelChannels)).forEach(function (ch) {
-    channelSpecs.push({ bucket: "SW1", name: ch, oldestSec: swOldestSec });
+  domainChannels.forEach(function (ch) {
+    channelSpecs.push({ category: "domains", name: ch, oldestSec: domainOldestSec });
   });
 
   // 5. 未解決のパブリックチャネル名のみ conversations.list で補完解決
@@ -1399,8 +1551,8 @@ function collectSlackViaUserToken_(win, cfg) {
     resolveSlackPublicChannels_(token, unresolvedNames, channelIdMap);
   }
 
-  // 6. 各チャネルのメッセージ＋アクティブスレッド返信を取得
-  var buckets = { S1: [], S2: [], S3: [], S4: [], S5: [], S6: [], SW1: [] };
+  // 6. 各チャネルのメッセージ＋アクティブスレッド返信をカテゴリー別へ取得
+  var categories = { team: [], customers: [], product: [], domains: [], mentions: [] };
   var allRecordsForNameResolution = [];
   var queryErrors = [];
 
@@ -1417,11 +1569,11 @@ function collectSlackViaUserToken_(win, cfg) {
     try {
       var fetched = fetchSlackChannelWindowMessages_(auth, spec.name, chId, spec.oldestSec);
       if (fetched.results.length) {
-        Array.prototype.push.apply(buckets[spec.bucket], fetched.results);
+        Array.prototype.push.apply(categories[spec.category], fetched.results);
         Array.prototype.push.apply(allRecordsForNameResolution, fetched.results);
       }
       if (fetched.mentions.length) {
-        Array.prototype.push.apply(buckets.S3, fetched.mentions);
+        Array.prototype.push.apply(categories.mentions, fetched.mentions);
         Array.prototype.push.apply(allRecordsForNameResolution, fetched.mentions);
       }
     } catch (chErr) {
@@ -1445,13 +1597,14 @@ function collectSlackViaUserToken_(win, cfg) {
 
   // 8. 重複排除・統計集計・キャッシュ保存
   var totalMessages = 0;
-  Object.keys(buckets).forEach(function (k) {
-    buckets[k] = dedupeSlackRecords_(buckets[k]);
-    totalMessages += buckets[k].length;
+  Object.keys(categories).forEach(function (k) {
+    categories[k] = dedupeSlackRecords_(categories[k]);
+    totalMessages += categories[k].length;
   });
 
   var elapsedSec = Number(((new Date().getTime() - startMs) / 1000).toFixed(1));
   var payload = {
+    dateLocal: win.todayStr,
     dateJst: win.todayStr,
     collectedAt: new Date().toISOString(),
     source: "slack_user_token",
@@ -1462,12 +1615,12 @@ function collectSlackViaUserToken_(win, cfg) {
       weeklyOldestSec: weeklyOldestSec,
       isMonday: win.isMonday
     },
-    discoveredCustChannels: allCust,
-    buckets: buckets,
+    discoveredCustChannels: allCustomerChannels,
+    categories: categories,
     stats: {
       queriesExecuted: channelSpecs.length,
       totalMessages: totalMessages,
-      discoveredCustCount: allCust.length,
+      discoveredCustCount: allCustomerChannels.length,
       queryErrors: queryErrors,
       elapsedSeconds: elapsedSec,
       privateChannelsEnabled: Boolean(includePrivate && hasGroupsHistory),
@@ -2283,17 +2436,17 @@ function callGeminiForBrief_(cfg, frameworkText, promptPayload, isMonday) {
     "5. For any section with 0 qualifying items, return an empty array `[]`. Never output placeholder items like \"None\" or \"No updates\".\n" +
     "6. `scheduleToday` must include today's events only (exclude future days).\n" +
     "7. `actionItems` must include only open items requiring the user's action or review (omit resolved items).\n" +
-    "8. `productChanges`: " +
+    "8. `productChanges`: synthesize across `categories.product` (Slack, recordings, emails, and product web feeds). " +
     productPromptNote +
     "\n" +
-    "9. `webUpdates`: group articles by each feed in `sources.web.webUpdates` and write a specific ~2-line `summary` based on each article's excerpt (not just the title). " +
+    "9. `webUpdates`: group articles by each feed in `categories.webUpdates.feeds` and write a specific ~2-line `summary` based on each article's excerpt (not just the title). " +
     (webFeedRules ? "Configured feeds and filter rules: " + webFeedRules + "." : "") +
     "\n" +
     "10. `domainUpdates`: order domains strictly by [" +
     priorityStr +
     "] and include only domains with meaningful developments (do not prefix domain names with numbers like [1]).\n" +
-    "    - Product/direction domains must cover engineering status, product constraints, roadmaps, and recordings only — never individual customer engagements (put customer-specific work strictly in `customers`).\n" +
-    "    - Threat/AI/competitor/regulatory domains must synthesize broader industry trends across `externalTrendFeeds`, `dailyWorldTrends`, and intel Slack channels without duplicating individual articles already listed in `webUpdates`.\n" +
+    "    - Product/direction domains must cover engineering status, product constraints, roadmaps, and recordings (`categories.product.recordings`) only — never individual customer engagements (put customer-specific work strictly in `customers`, synthesizing `categories.customers`).\n" +
+    "    - Threat/AI/competitor/regulatory domains must synthesize broader industry trends across `categories.domains` (`externalFeeds`, `dailyWebSearch`, and `slack`) without duplicating individual articles already listed in `webUpdates`.\n" +
     "    - Do not repeat topics already present in `previouslySurfacedItems`.\n\n" +
     "=== [Framework Specification] ===\n" +
     frameworkText +

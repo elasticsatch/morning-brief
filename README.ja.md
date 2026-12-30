@@ -22,7 +22,21 @@ Claude のクレジット・コネクタを使わず、**Google Apps Script (GAS
 
 ---
 
-## 外部設定ファイル（`Config.local.gs`）の構成
+## カテゴリー中心アーキテクチャと外部設定ファイル（`Config.local.gs`）
+
+ソース種別ありき（旧 `S1`/`G1` 等の記号ベース）ではなく、**ブリーフのカテゴリーを中心として複数ソース（Calendar / Gmail / Slack / 録画トランスクリプト / RSS・Web）を集約してから要約する構成**になっています。
+
+```text
+カテゴリー        集約するソース
+──────────────────────────────────────────────────────────────────────────
+scheduleToday  ◀── Google Calendar（当日予定のみ）
+actionItems    ◀── Slack メンション・参加スレッド返信 + Gmail 未返信／スター付き
+customers      ◀── 顧客 Slack（Private 含む）+ 顧客ドメイン Gmail + 顧客 RSS
+team           ◀── チーム Slack + チーム・一般業務 Gmail
+product        ◀── プロダクト Slack + 録画トランスクリプト + Forums Gmail + 製品 RSS
+webUpdates     ◀── 設定した RSS / RDF フィード一覧（本文抜粋ベース要約）
+domains        ◀── 業界動向 Slack + 外部セキュリティ RSS / RDF + 日次 Web 検索補完
+```
 
 顧客名・社内チャネル・Google Doc / Drive ID などの固有設定はすべて [gas/Config.example.gs](./gas/Config.example.gs) の `USER_CONFIG` スキーマへ外出ししています。`gas/Config.local.gs`（`.gitignore` 対象）にコピーして編集することで、`Code.gs` を編集せず安全にカスタマイズできます。
 
