@@ -126,11 +126,14 @@ var DEFAULT_USER_CONFIG_ = {
     },
     feeds: [
       {
-        id: "cisa_advisories",
+        id: "cisa_kev",
         domain: "Threats & Regulation",
-        label: "CISA Advisories & KEV",
-        url: "https://www.cisa.gov/cybersecurity-advisories/all.xml",
-        type: "rss2"
+        label: "CISA KEV (Known Exploited Vulnerabilities)",
+        url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+        fallbackUrls: [
+          "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
+        ],
+        type: "cisa_kev_json"
       },
       {
         id: "the_hacker_news",

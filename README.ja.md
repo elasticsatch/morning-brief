@@ -33,6 +33,7 @@ DataSource（抽象基底クラス: Template Method collect(ctx) -> fetch(ctx)�
  ├── SlackCategoryDataSource   （共有 SlackWorkspaceClient 経由）
  ├── DriveTranscriptDataSource （録画 .transcript.vtt）
  ├── RssFeedDataSource         （RSS 2.0 / RDF、1 フィード = 1 インスタンス）
+ ├── JsonFeedDataSource        （CISA KEV 等の JSON フィード・フォールバック URL 対応）
  └── WebSearchDataSource       （Gemini Google Search Grounding）
 
 BriefCategory（DataSource のコレクション）— MorningBriefPipeline で一括集約

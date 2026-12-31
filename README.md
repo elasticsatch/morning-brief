@@ -59,6 +59,7 @@ DataSource (abstract base: Template Method collect(ctx) -> fetch(ctx))
  ├── SlackCategoryDataSource   (shared SlackWorkspaceClient)
  ├── DriveTranscriptDataSource (All-Hands .transcript.vtt)
  ├── RssFeedDataSource         (RSS 2.0 / RDF, 1 instance per feed)
+ ├── JsonFeedDataSource        (JSON feeds incl. CISA KEV with automatic fallback URLs)
  └── WebSearchDataSource       (Gemini Google Search Grounding)
 
 BriefCategory (Collection<DataSource>) — aggregated by MorningBriefPipeline

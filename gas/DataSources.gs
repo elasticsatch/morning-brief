@@ -333,6 +333,162 @@ class RssFeedDataSource extends DataSource {
   }
 }
 
+class JsonFeedDataSource extends DataSource {
+  constructor(category, feedSpec, options) {
+    var spec = feedSpec || {};
+    var opts = options || {};
+    var feedLabel = spec.label || spec.id || spec.url || "JSON Feed";
+    super({
+      id: "json_" + (spec.id || feedLabel),
+      label: feedLabel,
+      category: category,
+      type: "json_feed",
+      enabled: Boolean(spec.url)
+    });
+    this.feed = spec;
+    this.defaultMaxDescLen = opts.defaultMaxDescLen || 1500;
+    this.lookbackMode = opts.lookbackMode || "prevBiz";
+    this.maxItems = opts.maxItems || 0;
+  }
+
+  fetch(ctx) {
+    var win = ctx.win;
+    var feed = this.feed;
+    var tz = (win && win.timeZone) || "UTC";
+    var cutoffMs =
+      this.lookbackMode === "trend"
+        ? win.todayMidnight.getTime() - (win.isMonday ? 7 * 86400000 : 4 * 86400000)
+        : win.prevBizStart.getTime();
+    var cutoffDateStr = Utilities.formatDate(new Date(cutoffMs), tz, "yyyy-MM-dd");
+    var maxDesc = feed.maxDescLen || this.defaultMaxDescLen;
+
+    var candidateUrls = [feed.url].concat(Array.isArray(feed.fallbackUrls) ? feed.fallbackUrls : []);
+    var rawText = null;
+    var lastErr = null;
+    var usedUrl = "";
+    for (var i = 0; i < candidateUrls.length; i++) {
+      var u = candidateUrls[i];
+      if (!u) continue;
+      try {
+        rawText = fetchText_(u);
+        usedUrl = u;
+        if (i > 0) {
+          Logger.log(
+            "JsonFeedDataSource [" +
+              this.label +
+              "] fell back to secondary URL (" +
+              u +
+              ") after primary error: " +
+              (lastErr ? lastErr.message || lastErr : "unknown")
+          );
+        }
+        break;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (rawText === null) {
+      throw lastErr || new Error("No reachable JSON feed URL for " + this.label);
+    }
+
+    var parsedJson = JSON.parse(rawText);
+    var items = [];
+
+    if (feed.type === "cisa_kev_json") {
+      var vulns = Array.isArray(parsedJson && parsedJson.vulnerabilities)
+        ? parsedJson.vulnerabilities
+        : [];
+      items = vulns
+        .filter(function (v) {
+          var added = String((v && v.dateAdded) || "").trim();
+          return added && added >= cutoffDateStr;
+        })
+        .sort(function (a, b) {
+          var da = String(a.dateAdded || "");
+          var db = String(b.dateAdded || "");
+          if (da !== db) return da < db ? 1 : -1;
+          return String(a.cveID || "") < String(b.cveID || "") ? 1 : -1;
+        })
+        .map(function (v) {
+          var cve = String(v.cveID || "").trim();
+          var vendor = String(v.vendorProject || "").trim();
+          var product = String(v.product || "").trim();
+          var vulnName = String(v.vulnerabilityName || "").trim();
+          var dateAdded = String(v.dateAdded || "").trim();
+          var dueDate = String(v.dueDate || "").trim();
+          var ransomware = String(v.knownRansomwareCampaignUse || "").trim();
+          var descParts = [];
+          if (v.shortDescription) descParts.push(String(v.shortDescription).trim());
+          if (v.requiredAction) descParts.push("Action: " + String(v.requiredAction).trim());
+          if (dueDate) descParts.push("Due: " + dueDate);
+          if (ransomware && ransomware.toLowerCase() !== "unknown") {
+            descParts.push("Ransomware: " + ransomware);
+          }
+          return {
+            title:
+              (cve ? "[" + cve + "] " : "") +
+              (vendor || product ? vendor + (product ? " " + product : "") + ": " : "") +
+              vulnName,
+            link: cve
+              ? "https://nvd.nist.gov/vuln/detail/" + encodeURIComponent(cve)
+              : "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+            dateJst: dateAdded,
+            dateLocal: dateAdded,
+            summary: descParts.join(" | ").slice(0, maxDesc)
+          };
+        });
+    } else {
+      var list = Array.isArray(parsedJson)
+        ? parsedJson
+        : Array.isArray(parsedJson && feed.itemsPath && parsedJson[feed.itemsPath])
+          ? parsedJson[feed.itemsPath]
+          : [];
+      var titleKey = feed.titleField || "title";
+      var linkKey = feed.linkField || "url";
+      var dateKey = feed.dateField || "date";
+      var summaryKey = feed.summaryField || "summary";
+      items = list
+        .map(function (entry) {
+          var dStr = String((entry && entry[dateKey]) || "").slice(0, 10);
+          return {
+            title: String((entry && entry[titleKey]) || "").trim(),
+            link: String((entry && entry[linkKey]) || "").trim(),
+            dateJst: dStr,
+            dateLocal: dStr,
+            summary: String((entry && entry[summaryKey]) || "").trim().slice(0, maxDesc)
+          };
+        })
+        .filter(function (item) {
+          if (!item.title) return false;
+          if (!item.dateLocal) return true;
+          return item.dateLocal >= cutoffDateStr;
+        });
+    }
+
+    if (this.maxItems > 0) {
+      items = items.slice(0, this.maxItems);
+    }
+
+    return {
+      id: feed.id || this.label,
+      source: this.label,
+      label: this.label,
+      domainHint: feed.domain || "",
+      filterRule: feed.filterRule || "",
+      feedUrlUsed: usedUrl,
+      items: items
+    };
+  }
+}
+
+function createFeedDataSource_(category, feedSpec, options) {
+  var t = String((feedSpec && feedSpec.type) || "rss2").toLowerCase();
+  if (t === "cisa_kev_json" || t === "json") {
+    return new JsonFeedDataSource(category, feedSpec, options);
+  }
+  return new RssFeedDataSource(category, feedSpec, options);
+}
+
 class WebSearchDataSource extends DataSource {
   constructor(category, trendCfg) {
     var t = trendCfg || {};
@@ -437,7 +593,7 @@ class MorningBriefPipeline {
     ];
     ((cfg.customers && cfg.customers.web && cfg.customers.web.feeds) || []).forEach(function (f) {
       customerSources.push(
-        new RssFeedDataSource("customers", f, { defaultMaxDescLen: 1500, lookbackMode: "prevBiz" })
+        createFeedDataSource_("customers", f, { defaultMaxDescLen: 1500, lookbackMode: "prevBiz" })
       );
     });
     var customersCategory = new BriefCategory("customers", customerSources, {
@@ -456,13 +612,13 @@ class MorningBriefPipeline {
     ];
     ((cfg.product && cfg.product.web && cfg.product.web.feeds) || []).forEach(function (f) {
       productSources.push(
-        new RssFeedDataSource("product", f, { defaultMaxDescLen: 1800, lookbackMode: "prevBiz" })
+        createFeedDataSource_("product", f, { defaultMaxDescLen: 1800, lookbackMode: "prevBiz" })
       );
     });
     var productCategory = new BriefCategory("product", productSources);
 
     var webUpdateSources = ((cfg.webUpdates && cfg.webUpdates.feeds) || []).map(function (f) {
-      return new RssFeedDataSource("webUpdates", f, {
+      return createFeedDataSource_("webUpdates", f, {
         defaultMaxDescLen: 2200,
         lookbackMode: "prevBiz"
       });
@@ -474,7 +630,7 @@ class MorningBriefPipeline {
     ];
     ((cfg.domains && cfg.domains.feeds) || []).forEach(function (f) {
       domainSources.push(
-        new RssFeedDataSource("domains", f, {
+        createFeedDataSource_("domains", f, {
           defaultMaxDescLen: 900,
           lookbackMode: "trend",
           maxItems: 8
@@ -530,8 +686,10 @@ class MorningBriefPipeline {
       return first.ok ? first.data : { error: first.errorLine };
     };
 
-    var rssFeedsData = function (catResult, omitEmpty) {
-      var list = (catResult && catResult.byType && catResult.byType.rss) || [];
+    var feedsData = function (catResult, omitEmpty) {
+      var list = ((catResult && catResult.byType && catResult.byType.rss) || []).concat(
+        (catResult && catResult.byType && catResult.byType.json_feed) || []
+      );
       var out = [];
       list.forEach(function (res) {
         if (res.skipped) return;
@@ -568,7 +726,7 @@ class MorningBriefPipeline {
       customers: {
         slack: firstData(rawByCat.customers, "slack", []),
         emails: firstData(rawByCat.customers, "email", []),
-        webFeeds: rssFeedsData(rawByCat.customers, false),
+        webFeeds: feedsData(rawByCat.customers, false),
         searchHint: (rawByCat.customers.meta && rawByCat.customers.meta.searchHint) || ""
       },
       team: {
@@ -579,15 +737,15 @@ class MorningBriefPipeline {
         slack: firstData(rawByCat.product, "slack", []),
         recordings: firstData(rawByCat.product, "recording", { hasNew: false }),
         emails: firstData(rawByCat.product, "email", []),
-        webFeeds: rssFeedsData(rawByCat.product, false)
+        webFeeds: feedsData(rawByCat.product, false)
       },
       webUpdates: {
-        feeds: rssFeedsData(rawByCat.webUpdates, false)
+        feeds: feedsData(rawByCat.webUpdates, false)
       },
       domains: {
         priorityOrder: this.categories.domains.priorityOrder,
         slack: firstData(rawByCat.domains, "slack", []),
-        externalFeeds: rssFeedsData(rawByCat.domains, true),
+        externalFeeds: feedsData(rawByCat.domains, true),
         dailyWebSearch: firstData(rawByCat.domains, "web_search", null)
       },
       sourceStatus: {

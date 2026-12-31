@@ -100,12 +100,15 @@ var USER_CONFIG = {
         filterRule: "Include all new posts with a concise ~2-line summary."
       },
       {
-        id: "cisa_advisories",
-        label: "CISA Cybersecurity Advisories",
-        url: "https://www.cisa.gov/cybersecurity-advisories/all.xml",
-        type: "rss2",
+        id: "cisa_kev",
+        label: "CISA KEV (Known Exploited Vulnerabilities)",
+        url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+        fallbackUrls: [
+          "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
+        ],
+        type: "cisa_kev_json",
         maxDescLen: 2200,
-        filterRule: "Include critical advisories and KEV updates with a concise ~2-line summary."
+        filterRule: "Include newly added KEV vulnerabilities with a concise ~2-line summary."
       }
     ]
   },
